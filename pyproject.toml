@@ -1,0 +1,25 @@
+[project]
+name = "pincer-subnet"
+version = "0.1.0"
+description = "A Bittensor subnet that sells integer-program answers with a proof attached"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["numpy>=1.26", "highspy==1.16.1"]
+
+[project.optional-dependencies]
+chain = ["bittensor>=11.3"]
+dev = ["pytest>=8", "pytest-xdist"]
+
+[project.scripts]
+pincer = "pincer.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["pincer"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

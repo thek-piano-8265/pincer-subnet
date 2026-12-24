@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+build/
+dist/
+runs/
+answer.json
+validator.jsonl
+.pytest_cache/
