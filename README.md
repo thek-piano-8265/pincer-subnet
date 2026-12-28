@@ -8,7 +8,7 @@ That rota was in fact the cheapest possible. Nobody could tell her so, because t
 
 [Try the demo](https://thek-piano-8265.github.io/pincer-subnet/): beat the rota by hand, check its proof in the browser, then tamper with the proof and watch it fail. [Watch the demo](https://thek-piano-8265.github.io/pincer-subnet/demo.mp4) (2 minutes). Who pays for this, and why, is in [docs/PITCH.md](docs/PITCH.md).
 
-Testnet NetUID: **811**, live since 29 December 2026. A validator and two reference miners run there, all three ours. Outside miners are very welcome: [how to join](docs/MINING.md).
+Testnet NetUID: **811**, live since 28 December 2026. One validator and three reference miners run there, all four ours. Outside miners are very welcome: [how to join](docs/MINING.md).
 
 ## Why a proof makes a good subnet
 

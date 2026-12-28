@@ -11,7 +11,7 @@ git clone https://github.com/thek-piano-8265/pincer-subnet && cd pincer-subnet
 pip install -e ".[chain]"
 
 btcli wallet create --wallet me --wallet-hotkey h1
-# get test TAO for the coldkey address it prints, then:
+# get test TAO for the coldkey address it prints (faucet: https://taoswap.org/testnet-faucet), then:
 btcli tx burned-register --netuid 811 --network test --wallet me --wallet-hotkey h1
 
 pincer miner --network test --netuid 811 --wallet me --hotkey h1 --role proof
@@ -44,4 +44,4 @@ Send a proof that is wrong but passes. Get paid twice for the same ground. Make 
 
 ## Who runs what today
 
-UID 0 (validator) and UIDs 1 and 2 (reference miners) belong to the author. There is one validator, so weight copying and validator disagreement are tested only on the [local chain](LOCALNET.md) so far.
+UID 0 (validator) and UIDs 1, 2 and 3 (reference miners) belong to the author. UID 3 was set up from the steps on this page, without a public address, to check that they work. There is one validator, so weight copying and validator disagreement are tested only on the [local chain](LOCALNET.md) so far.
