@@ -9,6 +9,7 @@ import time
 from dataclasses import dataclass
 
 import bittensor as bt
+from bittensor.keyfiles import Keypair
 
 
 @dataclass(frozen=True)
@@ -17,9 +18,17 @@ class Anchor:
     block: int
 
 
+def _note(digest: str) -> bytes:
+    return f"pincer envelope {digest}".encode()
+
+
 class Chain:
-    def __init__(self, network: str, netuid: int, wallet=None):
-        self.s, self.netuid, self.wallet = bt.Subtensor(network), netuid, wallet
+    def __init__(self, network: str, netuid: int, wallet=None, pace: float = 12.0):
+        self.network, self.netuid, self.wallet, self.pace = network, netuid, wallet, pace
+        self.connect()
+
+    def connect(self) -> None:
+        self.s = bt.Subtensor(self.network)
 
     def block(self) -> int:
         return self.s.block
@@ -31,8 +40,19 @@ class Chain:
         return self.s.block_info(block).timestamp.timestamp()
 
     def wait(self, block: int) -> None:
-        while self.s.block < block:
-            time.sleep(0.4)
+        """Sleep until ``block``. Public nodes are shared, so ask rarely while it is far away."""
+        while (left := block - self.s.block) > 0:
+            time.sleep(min(60.0, max(0.4, self.pace * (0.9 * (left - 1) if left > 1 else 0.25))))
+
+    def sign(self, digest: str) -> str:
+        return bytes(self.wallet.hotkey.sign(_note(digest))).hex()
+
+    @staticmethod
+    def signed(hotkey: str, digest: str, sig: str) -> bool:
+        try:
+            return bool(Keypair(ss58_address=hotkey).verify(_note(digest), bytes.fromhex(sig)))
+        except Exception:  # noqa: BLE001  untrusted input; the binding raises many types
+            return False
 
     def anchor(self, digest: str) -> None:
         call = bt.calls.Commitments.set_commitment(netuid=self.netuid, info={"fields": [[{"Sha256": "0x" + digest}]]})
@@ -64,7 +84,14 @@ class Chain:
             out.append((int(uid), str(hotkey), addr))
         return sorted(out)
 
+    def weights_of(self, uid: int) -> dict[int, int]:
+        """The weights of one validator that are in force now."""
+        rows = {int(u): v for u, v in self.s.query_map(("SubtensorModule", "Weights"), [self.netuid])}
+        return {int(u): int(w) for u, w in rows.get(uid, [])}
+
     def serve(self, ip: str, port: int) -> None:
+        if f"{ip}:{port}" in [a for _, hk, a in self.neurons() if hk == self.wallet.hotkey.ss58_address]:
+            return  # already announced; the chain limits how often this may change
         res = self.s.execute(bt.ServeAxon(netuid=self.netuid, ip=ip, port=port), self.wallet)
         if not res.success:
             raise RuntimeError(f"address refused: {res}")

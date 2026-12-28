@@ -101,8 +101,13 @@ def press_down(inst: Instance, x: list[int], seconds: float, seed: int = 0) -> l
     return best
 
 
-def press_up(inst: Instance, cert: dict, cutoff: int, seconds: float, max_leaves: int = MAX_LEAVES) -> dict:
-    """Branch and bound that starts from somebody else's proof and pushes it further."""
+def press_up(inst: Instance, cert: dict, cutoff: int, seconds: float, max_leaves: int = MAX_LEAVES, probe: int = 0, trust: int = 4) -> dict:
+    """Branch and bound that starts from somebody else's proof and pushes it further.
+
+    A proof may only have so many leaves, so a good split matters more than a fast one.
+    ``probe`` tries that many candidate splits before choosing, until a variable has been
+    split ``trust`` times and its running estimate can be believed.
+    """
     import copy
 
     tree = copy.deepcopy(cert["tree"])
@@ -170,6 +175,19 @@ def press_up(inst: Instance, cert: dict, cutoff: int, seconds: float, max_leaves
             f = x - np.floor(x)
             score = np.where(frac > 1e-6, np.maximum(gain[0] / seen[0] * f, 1e-6) * np.maximum(gain[1] / seen[1] * (1 - f), 1e-6), -1)
             j = int(score.argmax())
+            best = -1.0
+            for i in np.argsort(-score)[:probe] if probe else ():
+                if score[i] < 0 or time.time() > end:
+                    break
+                if min(seen[0, i], seen[1, i]) <= trust:
+                    lo, hi = box.get(i, (inst.lo[i], inst.hi[i]))
+                    for side, rng in ((0, (lo, int(np.floor(x[i])))), (1, (int(np.floor(x[i])) + 1, hi))):
+                        v = solve({**box, int(i): rng})[0]
+                        gain[side, i] += (max(v - val, 0) if v is not None else cutoff - val) / max(f[i] if side == 0 else 1 - f[i], 1e-3)
+                        seen[side, i] += 1
+                s = max(gain[0, i] / seen[0, i] * f[i], 1e-6) * max(gain[1, i] / seen[1, i] * (1 - f[i]), 1e-6)
+                if s > best:
+                    best, j = s, int(i)
             k = int(np.floor(x[j]))
         lo, hi = box.get(j, (inst.lo[j], inst.hi[j]))
         kids = []

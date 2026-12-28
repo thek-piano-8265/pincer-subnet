@@ -8,7 +8,7 @@ That rota was in fact the cheapest possible. Nobody could tell her so, because t
 
 [Try the demo](https://thek-piano-8265.github.io/pincer-subnet/): beat the rota by hand, check its proof in the browser, then tamper with the proof and watch it fail. [Watch the demo](https://thek-piano-8265.github.io/pincer-subnet/demo.mp4) (2 minutes). Who pays for this, and why, is in [docs/PITCH.md](docs/PITCH.md).
 
-Testnet NetUID: **811**
+Testnet NetUID: **811**, live since 29 December 2026. A validator and two reference miners run there, all three ours. Outside miners are very welcome: [how to join](docs/MINING.md).
 
 ## Why a proof makes a good subnet
 
@@ -57,14 +57,25 @@ This creates a subnet and registers two honest validators, one validator that co
 
 ### On testnet
 
+The subnet is live on testnet as NetUID 811. To mine there you need a registered hotkey, nothing else: no GPU, no open port. [docs/MINING.md](docs/MINING.md) has the five commands.
+
 ```bash
-btcli wallet create --wallet pincer --wallet-hotkey owner
-python scripts/deploy.py --network test --wallet pincer --hotkey owner --yes   # registers the subnet, prints its NetUID
-pincer validator --network test --netuid N --wallet W --hotkey H --ip YOUR_IP --port 8091
-pincer miner     --network test --netuid N --wallet W --hotkey H --ip YOUR_IP --port 8092 --role proof --validators HOST:8091
+pip install -e ".[chain]"
+pincer miner --network test --netuid 811 --wallet W --hotkey H --role proof
+pincer audit --last 3        # redo the latest batches from block hashes and exact arithmetic
 ```
 
 Choose a side with `--role solution`, `proof` or `both`. The reference miner uses the open-source HiGHS solver. It is meant to be beaten.
+
+To run a subnet of your own:
+
+```bash
+btcli wallet create --wallet pincer --wallet-hotkey owner
+python scripts/deploy.py --network test --wallet pincer --hotkey owner --yes   # registers the subnet, prints its NetUID
+pincer validator --network test --netuid N --wallet pincer --hotkey owner --port 8091 --archive batches
+```
+
+The `Dockerfile` builds an image whose entry point is `pincer`. A node needs its hotkey file only; the coldkey stays off the machine.
 
 ## What the reference miner manages
 
@@ -88,9 +99,12 @@ One thread, 40 seconds per problem, on the synthetic problems the subnet draws:
 | `pincer/beacon.py`, `batch.py`, `wire.py` | sealed envelopes, formats, size limits |
 | `pincer/validator.py`, `miner.py`, `chain.py` | the nodes |
 | `pincer/solvers.py` | the reference miner, on HiGHS |
+| `pincer/audit.py` | redo a finished batch without trusting the validator |
+| `scripts/publish.py` | writes the public testnet record, after auditing it |
 
 ## What is not there yet
 
+- Outside miners. Every key on testnet is still ours, so the attack table and the local chain run are the only evidence against strangers.
 - Paid orders. `order_split` divides a customer's fee and is tested, but there is no payment screen or escrow.
 - Continuous variables. Proofs cover pure integer models only.
 - Cutting planes. Proofs are made of splits and prices, so some problems need very large trees.

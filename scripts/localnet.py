@@ -67,7 +67,7 @@ def run_dishonest(name, chain, shelf, hk, cfg, validators, start):
 def actor(name, tag, network, netuid, cfg, first, batches, out):
     os.nice(5)
     w = wallet(name, tag)
-    chain, shelf = Chain(network, netuid, w), Shelf(PORT + CAST.index(name))
+    chain, shelf = Chain(network, netuid, w, cfg.block_time), Shelf(PORT + CAST.index(name))
     addr = lambda n: f"127.0.0.1:{PORT + CAST.index(n)}"  # noqa: E731  (same machine)
     log, hk = json_log(f"{out}/{name}.jsonl"), w.hotkey.ss58_address
     for k in range(batches):
@@ -122,11 +122,11 @@ def setup(network: str, tag: str) -> int:
     for n in CAST:  # one at a time, in a fixed order, so uids are predictable
         w = wallet(n, tag)
         hk = w.hotkey.ss58_address
-        send(s, bt.BurnedRegister(netuid=netuid, hotkey_ss58=hk), w, lambda: hk in [k for _, k, _ in Chain(network, netuid).neurons()])
+        send(s, bt.BurnedRegister(netuid=netuid, hotkey_ss58=hk), w, lambda: hk in [k for _, k, _ in Chain(network, netuid, pace=0.25).neurons()])
 
     def finish(i: int) -> None:
         w = wallet(CAST[i], tag)
-        c = Chain(network, netuid, w)
+        c = Chain(network, netuid, w, 0.25)
         if w.name.startswith("val"):
             send(c.s, bt.AddStake(hotkey_ss58=w.hotkey.ss58_address, netuid=netuid, amount_tao=1000, slippage_protection=False), w)
         c.serve(own_ip(), PORT + i)
@@ -157,7 +157,7 @@ def main():
     procs = [mp.Process(target=actor, args=(n, tag, a.network, netuid, cfg, first, a.batches, a.out)) for n in CAST]
     [p.start() for p in procs]
     [p.join() for p in procs]
-    chain = Chain(a.network, netuid)
+    chain = Chain(a.network, netuid, pace=pace)
     chain.wait(chain.block() + 30)  # let the last sealed weights open and an epoch run
     names = {wallet(n, tag).hotkey.ss58_address: n for n in ["owner", *CAST]}
     vec = lambda item: [int(v) for v in s.query(("SubtensorModule", item), [netuid])]  # noqa: E731

@@ -71,6 +71,13 @@ pre{background:#17202e;color:#e8edf5;border-radius:8px;padding:16px 18px;overflo
 <div class="scroll"><table class="wide" id="rounds"></table></div>
 <p class="soft" id="runnote"></p>
 
+<section id="live" hidden>
+<h2>On testnet now</h2>
+<p id="livesay"></p>
+<div class="scroll"><table class="wide" id="liverows"></table></div>
+<p class="soft">Redo any batch from block hashes and exact arithmetic with <code>pincer audit</code>. Or <a href="https://github.com/thek-piano-8265/pincer-subnet/blob/main/docs/MINING.md">run a miner</a>: no GPU, no public address.</p>
+</section>
+
 <h2>What cheating pays</h2>
 <p>The same five attacks against four ways of paying for answers. The first two columns should be zero. The other three are measured against playing straight, and should not go above one.</p>
 <div class="scroll"><table class="wide"><tr><th>How the subnet pays</th><th class="n">copy last round</th><th class="n">send the free answer</th><th class="n">five hotkeys</th><th class="n">drip it out</th><th class="n">hold back</th></tr>
@@ -132,5 +139,13 @@ $$("[data-c]").forEach((b)=>b.onclick=()=>{
 const T=window.RUN;
 if(T){$("#rounds").innerHTML="<tr><th>problem</th><th>round</th><th>side</th><th>who</th><th class='n'>from</th><th class='n'>to</th><th class='n'>paid</th></tr>"+T.paid.map((p)=>`<tr><td>${p.problem}</td><td>${p.round+1}</td><td style="color:var(--${p.side==="proof"?"proof":"plan"})">${p.side==="proof"?"proof":"plan"}</td><td>${p.who}</td><td class="n">${p.before}</td><td class="n">${p.after}</td><td class="n">${p.amount}</td></tr>`).join("");
 $("#runnote").textContent=T.note}
+
+fetch("https://raw.githubusercontent.com/thek-piano-8265/pincer-subnet/live/summary.json").then((r)=>r.ok?r.json():null).then((L)=>{
+  const b=L&&L.batches[L.batches.length-1];if(!b)return;
+  const who=(u)=>L.ours.includes(u)?`uid ${u}, ours`:`uid ${u}`,when=(t)=>new Date(t).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"UTC"}),open=b.problems.reduce((s,p)=>s+(p.closed[1]===p.closed[0]),0),others=L.uids-L.ours.length;
+  $("#livesay").textContent=`NetUID ${L.netuid} has settled ${L.count} ${L.count===1?"batch":"batches"} since ${when(L.first)} UTC. ${others>0?`${others} outside ${others===1?"key is":"keys are"} registered.`:"Every node is still ours."} The latest opened at block ${b.start.toLocaleString("en-US")}; ${open} of its ${b.problems.length} problems ended with a plan proven cheapest.`;
+  $("#liverows").innerHTML="<tr><th>problem</th><th>round</th><th>side</th><th>who</th><th class='n'>from</th><th class='n'>to</th><th class='n'>paid</th></tr>"+b.paid.map((p)=>`<tr><td>${p[0]}</td><td>${p[1]+1}</td><td style="color:var(--${p[2]==="proof"?"proof":"plan"})">${p[2]==="proof"?"proof":"plan"}</td><td>${who(p[3])}</td><td class="n">${p[4]}</td><td class="n">${p[5]}</td><td class="n">${p[6].toFixed(3)}</td></tr>`).join("");
+  $("#live").hidden=false;
+}).catch(()=>{});
 </script>
 </html>
